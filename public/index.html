@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipts Dashboard</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>Receipts dashboard</h1>
+        <p class="meta" id="meta">Loading data from Google Drive…</p>
+    </div>
+    <div class="topbar-actions">
+        <button id="refreshBtn" class="btn" type="button">Refresh data</button>
+        <button id="themeBtn" class="btn" type="button" aria-label="Toggle theme">◐ Theme</button>
+    </div>
+</header>
+
+<main>
+    <section class="filters" aria-label="Filters">
+        <div class="segmented" role="group" aria-label="Date range" id="rangeGroup">
+            <button type="button" data-range="all" class="active">All time</button>
+            <button type="button" data-range="mtd">This month</button>
+            <button type="button" data-range="30">Last 30 days</button>
+            <button type="button" data-range="90">Last 90 days</button>
+        </div>
+        <label class="select-wrap">Category
+            <select id="categoryFilter"><option value="">All categories</option></select>
+        </label>
+        <label class="select-wrap">Tag
+            <select id="tagFilter"><option value="">All tags</option></select>
+        </label>
+    </section>
+
+    <section class="kpis" id="kpis" aria-label="Key metrics"></section>
+
+    <section class="card insights-card" aria-label="Insights">
+        <h2>Insights</h2>
+        <ul id="insights" class="insights"></ul>
+    </section>
+
+    <section class="grid">
+        <div class="card">
+            <div class="card-head">
+                <h2>Monthly spend</h2>
+                <button class="btn btn-ghost table-toggle" data-chart="monthly" type="button">Table</button>
+            </div>
+            <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+            <div class="table-view" id="monthly-table" hidden></div>
+        </div>
+        <div class="card">
+            <div class="card-head">
+                <h2>Spend by category</h2>
+                <button class="btn btn-ghost table-toggle" data-chart="category" type="button">Table</button>
+            </div>
+            <div class="chart-wrap chart-wrap-tall"><canvas id="categoryChart"></canvas></div>
+            <div class="table-view" id="category-table" hidden></div>
+        </div>
+        <div class="card">
+            <div class="card-head">
+                <h2>Top merchants</h2>
+                <button class="btn btn-ghost table-toggle" data-chart="merchants" type="button">Table</button>
+            </div>
+            <div class="chart-wrap chart-wrap-tall"><canvas id="merchantsChart"></canvas></div>
+            <div class="table-view" id="merchants-table" hidden></div>
+        </div>
+        <div class="card">
+            <div class="card-head">
+                <h2>Category mix by month</h2>
+                <button class="btn btn-ghost table-toggle" data-chart="mix" type="button">Table</button>
+            </div>
+            <div class="chart-wrap"><canvas id="mixChart"></canvas></div>
+            <div class="table-view" id="mix-table" hidden></div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <h2>Recent receipts</h2>
+            <span class="meta" id="recentCount"></span>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table" id="recentTable">
+                <thead>
+                    <tr><th>Date</th><th>Merchant</th><th>Category</th><th>Items</th><th>Tags</th><th class="num">Total</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<div id="error" class="error-banner" hidden></div>
+
+<script src="/vendor/chart.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
