@@ -217,6 +217,27 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 20px 48px; }
 }
 .table-view { margin-top: 8px; }
 
+/* ---- receipts browser ---- */
+.receipts-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.search-input {
+    font: inherit;
+    font-size: 13px;
+    color: var(--text-primary);
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    min-width: 230px;
+}
+.search-input::placeholder { color: var(--text-muted); }
+.receipt-row { cursor: pointer; }
+.receipt-row:hover td { background: var(--wash); }
+.receipt-row .chevron { color: var(--text-muted); width: 20px; }
+.detail-row > td { background: var(--page); padding: 12px 16px 14px 36px; }
+.receipt-detail .items-table { max-width: 520px; }
+.receipt-detail .items-table th { font-size: 11px; }
+.receipt-detail-meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
+
 /* ---- error banner ---- */
 .error-banner {
     position: fixed;

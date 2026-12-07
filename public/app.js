@@ -5,6 +5,8 @@ const state = {
     range: 'all',
     category: '',
     tag: '',
+    search: '',
+    showAll: false,
     meta: {},
 };
 
@@ -360,20 +362,76 @@ function renderMixChart(receipts) {
         months.map((m, i) => [monthLabel(m), ...datasets.map(d => euros(d.data[i]))]));
 }
 
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function receiptDetailHtml(r) {
+    const items = r.items.length
+        ? `<table class="data-table items-table">
+             <thead><tr><th>Item</th><th class="num">Price</th></tr></thead>
+             <tbody>${r.items.map(it => `<tr><td>${escapeHtml(it.name || '—')}</td><td class="num">${(Number(it.price) || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} ${escapeHtml(r.currency)}</td></tr>`).join('')}</tbody>
+           </table>`
+        : '<p class="meta">No line items were captured for this receipt.</p>';
+    const itemsSum = r.items.reduce((s, it) => s + (Number(it.price) || 0), 0);
+    const diff = r.totalAmount - itemsSum;
+    const reconcile = r.items.length
+        ? `<span class="meta">Items sum to ${itemsSum.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} ${escapeHtml(r.currency)}${Math.abs(diff) > 0.01 ? ` · ${diff > 0 ? '+' : ''}${diff.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} vs receipt total` : ' · matches the receipt total'}</span>`
+        : '';
+    return `
+        <div class="receipt-detail">
+            ${items}
+            <div class="receipt-detail-meta">
+                ${reconcile}
+                <span class="meta">Receipt ID: ${escapeHtml(r.id || '—')}</span>
+                ${r.timestamp ? `<span class="meta">Captured: ${new Date(r.timestamp).toLocaleString('pt-PT')}</span>` : ''}
+            </div>
+        </div>`;
+}
+
 function renderRecent(receipts) {
-    const rows = [...receipts]
-        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0) || b.date.localeCompare(a.date))
-        .slice(0, 15);
+    const q = state.search.trim().toLowerCase();
+    let rows = [...receipts].sort((a, b) =>
+        b.date.localeCompare(a.date) || (b.timestamp || 0) - (a.timestamp || 0));
+    if (q) {
+        rows = rows.filter(r =>
+            r.merchantName.toLowerCase().includes(q) ||
+            r.category.toLowerCase().includes(q) ||
+            r.tags.some(t => t.toLowerCase().includes(q)) ||
+            r.items.some(it => (it.name || '').toLowerCase().includes(q)));
+    }
+    const total = rows.length;
+    if (!state.showAll) rows = rows.slice(0, 15);
+
     document.querySelector('#recentTable tbody').innerHTML = rows.map(r => `
-        <tr>
+        <tr class="receipt-row" data-id="${escapeHtml(r.id)}" tabindex="0" role="button" aria-expanded="false">
+            <td class="chevron">▸</td>
             <td>${DATE_FMT.format(new Date(r.date + 'T12:00:00'))}</td>
-            <td>${r.merchantName}</td>
-            <td>${r.category}</td>
+            <td>${escapeHtml(r.merchantName)}</td>
+            <td>${escapeHtml(r.category)}</td>
             <td>${r.items.length}</td>
-            <td>${r.tags.map(t => `<span class="tag-chip">${t}</span>`).join('')}</td>
-            <td class="num">${r.totalAmount.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} ${r.currency}</td>
+            <td>${r.tags.map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join('')}</td>
+            <td class="num">${r.totalAmount.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} ${escapeHtml(r.currency)}</td>
         </tr>`).join('');
-    document.getElementById('recentCount').textContent = `showing ${rows.length} of ${receipts.length}`;
+
+    document.getElementById('recentCount').textContent = `showing ${rows.length} of ${total}`;
+    document.getElementById('showAllBtn').textContent = state.showAll ? 'Show fewer' : 'Show all';
+}
+
+function toggleReceiptRow(row) {
+    const open = row.getAttribute('aria-expanded') === 'true';
+    const next = row.nextElementSibling;
+    if (next && next.classList.contains('detail-row')) next.remove();
+    row.setAttribute('aria-expanded', String(!open));
+    row.querySelector('.chevron').textContent = open ? '▸' : '▾';
+    if (!open) {
+        const r = state.all.find(x => x.id === row.dataset.id);
+        if (!r) return;
+        const tr = document.createElement('tr');
+        tr.className = 'detail-row';
+        tr.innerHTML = `<td colspan="7">${receiptDetailHtml(r)}</td>`;
+        row.after(tr);
+    }
 }
 
 function renderAll() {
@@ -435,6 +493,23 @@ document.getElementById('rangeGroup').addEventListener('click', e => {
 document.getElementById('categoryFilter').addEventListener('change', e => { state.category = e.target.value; renderAll(); });
 document.getElementById('tagFilter').addEventListener('change', e => { state.tag = e.target.value; renderAll(); });
 document.getElementById('refreshBtn').addEventListener('click', () => loadData(true));
+document.getElementById('receiptSearch').addEventListener('input', e => {
+    state.search = e.target.value;
+    renderRecent(filteredReceipts());
+});
+document.getElementById('showAllBtn').addEventListener('click', () => {
+    state.showAll = !state.showAll;
+    renderRecent(filteredReceipts());
+});
+document.querySelector('#recentTable tbody').addEventListener('click', e => {
+    const row = e.target.closest('tr.receipt-row');
+    if (row) toggleReceiptRow(row);
+});
+document.querySelector('#recentTable tbody').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const row = e.target.closest('tr.receipt-row');
+    if (row) { e.preventDefault(); toggleReceiptRow(row); }
+});
 
 document.getElementById('themeBtn').addEventListener('click', () => {
     const root = document.documentElement;
