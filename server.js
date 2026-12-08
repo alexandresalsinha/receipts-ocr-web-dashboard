@@ -28,7 +28,7 @@ function toIsoDate(receipt) {
 
 app.get('/api/dashboard', async (req, res) => {
     try {
-        const result = await loadDatabase({ force: req.query.refresh === '1' });
+        const result = await loadDatabase();
         const db = result.data || {};
         const receipts = (db.receipts || [])
             .map(r => ({

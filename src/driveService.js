@@ -2,7 +2,6 @@ const { google } = require('googleapis');
 
 const FOLDER_ID = process.env.DRIVE_FOLDER_ID;
 const FILE_NAME = process.env.DRIVE_FILE_NAME || 'receipts_backup.json';
-const CACHE_TTL_MS = (Number(process.env.CACHE_TTL_MINUTES) || 5) * 60 * 1000;
 
 const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
@@ -12,7 +11,7 @@ oauth2Client.setCredentials({ refresh_token: process.env.GOOGLE_REFRESH_TOKEN })
 
 const drive = google.drive({ version: 'v3', auth: oauth2Client });
 
-let cache = null; // { data, fileMeta, fetchedAt }
+let cache = null; // last good copy — used only as a fallback when Drive is unreachable
 
 async function findFile() {
     const res = await drive.files.list({
@@ -36,10 +35,9 @@ async function downloadJson(fileId) {
     return typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
 }
 
-async function loadDatabase({ force = false } = {}) {
-    const fresh = cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS;
-    if (fresh && !force) return { ...cache, stale: false };
-
+// Always fetches fresh from Google Drive; the in-memory copy is only an
+// offline fallback when Drive is unreachable.
+async function loadDatabase() {
     try {
         const fileMeta = await findFile();
         const data = await downloadJson(fileMeta.id);

@@ -454,11 +454,11 @@ function showError(msg) {
     setTimeout(() => { el.hidden = true; }, 8000);
 }
 
-async function loadData(refresh = false) {
+async function loadData() {
     const metaEl = document.getElementById('meta');
     metaEl.textContent = 'Loading data from Google Drive…';
     try {
-        const res = await fetch(`/api/dashboard${refresh ? '?refresh=1' : ''}`);
+        const res = await fetch('/api/dashboard');
         const body = await res.json();
         if (!res.ok) throw new Error(body.error || res.statusText);
 
@@ -492,7 +492,7 @@ document.getElementById('rangeGroup').addEventListener('click', e => {
 });
 document.getElementById('categoryFilter').addEventListener('change', e => { state.category = e.target.value; renderAll(); });
 document.getElementById('tagFilter').addEventListener('change', e => { state.tag = e.target.value; renderAll(); });
-document.getElementById('refreshBtn').addEventListener('click', () => loadData(true));
+document.getElementById('refreshBtn').addEventListener('click', () => loadData());
 document.getElementById('receiptSearch').addEventListener('input', e => {
     state.search = e.target.value;
     renderRecent(filteredReceipts());
