@@ -46,11 +46,19 @@ function filteredReceipts() {
         fromIso = from ? from.toISOString().slice(0, 10) : null;
     }
 
+    const q = state.search.trim().toLowerCase();
+    const matchesSearch = r => !q ||
+        r.merchantName.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        r.tags.some(t => t.toLowerCase().includes(q)) ||
+        r.items.some(it => (it.name || '').toLowerCase().includes(q));
+
     return state.all.filter(r =>
         (!fromIso || r.date >= fromIso) &&
         (!toIso || r.date <= toIso) &&
         (!state.category || r.category === state.category) &&
-        (!state.tag || r.tags.includes(state.tag))
+        (!state.tag || r.tags.includes(state.tag)) &&
+        matchesSearch(r)
     );
 }
 
@@ -400,16 +408,8 @@ function receiptDetailHtml(r) {
 }
 
 function renderRecent(receipts) {
-    const q = state.search.trim().toLowerCase();
     let rows = [...receipts].sort((a, b) =>
         b.date.localeCompare(a.date) || (b.timestamp || 0) - (a.timestamp || 0));
-    if (q) {
-        rows = rows.filter(r =>
-            r.merchantName.toLowerCase().includes(q) ||
-            r.category.toLowerCase().includes(q) ||
-            r.tags.some(t => t.toLowerCase().includes(q)) ||
-            r.items.some(it => (it.name || '').toLowerCase().includes(q)));
-    }
     const total = rows.length;
     if (!state.showAll) rows = rows.slice(0, 15);
 
@@ -530,9 +530,11 @@ document.getElementById('clearDates').addEventListener('click', () => {
 document.getElementById('categoryFilter').addEventListener('change', e => { state.category = e.target.value; renderAll(); });
 document.getElementById('tagFilter').addEventListener('change', e => { state.tag = e.target.value; renderAll(); });
 document.getElementById('refreshBtn').addEventListener('click', () => loadData());
+let searchDebounce = null;
 document.getElementById('receiptSearch').addEventListener('input', e => {
     state.search = e.target.value;
-    renderRecent(filteredReceipts());
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(renderAll, 200);
 });
 document.getElementById('showAllBtn').addEventListener('click', () => {
     state.showAll = !state.showAll;
