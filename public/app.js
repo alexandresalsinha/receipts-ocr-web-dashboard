@@ -3,6 +3,8 @@
 const state = {
     all: [],
     range: 'all',
+    from: '',
+    to: '',
     category: '',
     tag: '',
     search: '',
@@ -28,17 +30,25 @@ function monthLabel(key) { return MONTH_FMT.format(new Date(key + '-01T12:00:00'
 /* ---------- filtering ---------- */
 
 function filteredReceipts() {
-    const now = new Date();
-    let from = null;
-    if (state.range === 'mtd') {
-        from = new Date(now.getFullYear(), now.getMonth(), 1);
-    } else if (state.range === '30' || state.range === '90') {
-        from = new Date(now.getTime() - Number(state.range) * 86400000);
+    let fromIso = null;
+    let toIso = null;
+    if (state.range === 'custom') {
+        fromIso = state.from || null;
+        toIso = state.to || null;
+    } else {
+        const now = new Date();
+        let from = null;
+        if (state.range === 'mtd') {
+            from = new Date(now.getFullYear(), now.getMonth(), 1);
+        } else if (state.range === '30' || state.range === '90') {
+            from = new Date(now.getTime() - Number(state.range) * 86400000);
+        }
+        fromIso = from ? from.toISOString().slice(0, 10) : null;
     }
-    const fromIso = from ? from.toISOString().slice(0, 10) : null;
 
     return state.all.filter(r =>
         (!fromIso || r.date >= fromIso) &&
+        (!toIso || r.date <= toIso) &&
         (!state.category || r.category === state.category) &&
         (!state.tag || r.tags.includes(state.tag))
     );
@@ -487,8 +497,35 @@ document.getElementById('rangeGroup').addEventListener('click', e => {
     const btn = e.target.closest('button[data-range]');
     if (!btn) return;
     state.range = btn.dataset.range;
+    state.from = '';
+    state.to = '';
+    document.getElementById('fromDate').value = '';
+    document.getElementById('toDate').value = '';
+    document.getElementById('clearDates').hidden = true;
     document.querySelectorAll('#rangeGroup button').forEach(b => b.classList.toggle('active', b === btn));
     renderAll();
+});
+
+function onCustomDateChange() {
+    state.from = document.getElementById('fromDate').value;
+    state.to = document.getElementById('toDate').value;
+    const hasCustom = Boolean(state.from || state.to);
+    document.getElementById('clearDates').hidden = !hasCustom;
+    if (hasCustom) {
+        state.range = 'custom';
+        document.querySelectorAll('#rangeGroup button').forEach(b => b.classList.remove('active'));
+    } else {
+        state.range = 'all';
+        document.querySelectorAll('#rangeGroup button').forEach(b => b.classList.toggle('active', b.dataset.range === 'all'));
+    }
+    renderAll();
+}
+document.getElementById('fromDate').addEventListener('change', onCustomDateChange);
+document.getElementById('toDate').addEventListener('change', onCustomDateChange);
+document.getElementById('clearDates').addEventListener('click', () => {
+    document.getElementById('fromDate').value = '';
+    document.getElementById('toDate').value = '';
+    onCustomDateChange();
 });
 document.getElementById('categoryFilter').addEventListener('change', e => { state.category = e.target.value; renderAll(); });
 document.getElementById('tagFilter').addEventListener('change', e => { state.tag = e.target.value; renderAll(); });

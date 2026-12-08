@@ -133,6 +133,16 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 20px 48px; }
 .segmented button:hover { background: var(--wash); }
 .segmented button.active { background: var(--series-1); color: #fff; }
 .select-wrap { color: var(--text-muted); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.date-range { display: inline-flex; align-items: center; gap: 10px; }
+.date-input {
+    font: inherit;
+    font-size: 13px;
+    color: var(--text-primary);
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+}
 .select-wrap select {
     font: inherit;
     font-size: 13px;
