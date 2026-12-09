@@ -39,9 +39,11 @@ function filteredReceipts() {
         const now = new Date();
         let from = null;
         if (state.range === 'mtd') {
-            from = new Date(now.getFullYear(), now.getMonth(), 1);
-        } else if (state.range === '30' || state.range === '90') {
-            from = new Date(now.getTime() - Number(state.range) * 86400000);
+            from = new Date(now.getFullYear(), now.getMonth(), 1, 12);
+        } else if (state.range === 'lastMonth' || state.range === 'last3Months') {
+            const months = state.range === 'lastMonth' ? 1 : 3;
+            from = new Date(now.getFullYear(), now.getMonth() - months, 1, 12);
+            toIso = new Date(now.getFullYear(), now.getMonth(), 0, 12).toISOString().slice(0, 10);
         }
         fromIso = from ? from.toISOString().slice(0, 10) : null;
     }
