@@ -91,6 +91,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 20px 48px; }
 }
 .topbar h1 { margin: 0; font-size: 20px; font-weight: 650; }
 .meta { margin: 2px 0 0; color: var(--text-muted); font-size: 12px; }
+.range-label { margin: 0 0 10px; }
 .topbar-actions { display: flex; gap: 8px; }
 
 .btn {

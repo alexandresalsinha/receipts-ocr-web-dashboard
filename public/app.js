@@ -29,24 +29,27 @@ function monthLabel(key) { return MONTH_FMT.format(new Date(key + '-01T12:00:00'
 
 /* ---------- filtering ---------- */
 
-function filteredReceipts() {
-    let fromIso = null;
-    let toIso = null;
+function rangeBounds() {
+    const iso = d => d.toISOString().slice(0, 10);
     if (state.range === 'custom') {
-        fromIso = state.from || null;
-        toIso = state.to || null;
-    } else {
-        const now = new Date();
-        let from = null;
-        if (state.range === 'mtd') {
-            from = new Date(now.getFullYear(), now.getMonth(), 1, 12);
-        } else if (state.range === 'lastMonth' || state.range === 'last3Months') {
-            const months = state.range === 'lastMonth' ? 1 : 3;
-            from = new Date(now.getFullYear(), now.getMonth() - months, 1, 12);
-            toIso = new Date(now.getFullYear(), now.getMonth(), 0, 12).toISOString().slice(0, 10);
-        }
-        fromIso = from ? from.toISOString().slice(0, 10) : null;
+        return { fromIso: state.from || null, toIso: state.to || null };
     }
+    const now = new Date();
+    if (state.range === 'mtd') {
+        return { fromIso: iso(new Date(now.getFullYear(), now.getMonth(), 1, 12)), toIso: null };
+    }
+    if (state.range === 'lastMonth' || state.range === 'last3Months') {
+        const months = state.range === 'lastMonth' ? 1 : 3;
+        return {
+            fromIso: iso(new Date(now.getFullYear(), now.getMonth() - months, 1, 12)),
+            toIso: iso(new Date(now.getFullYear(), now.getMonth(), 0, 12)),
+        };
+    }
+    return { fromIso: null, toIso: null };
+}
+
+function filteredReceipts() {
+    const { fromIso, toIso } = rangeBounds();
 
     const q = state.search.trim().toLowerCase();
     const matchesSearch = r => !q ||
@@ -163,6 +166,30 @@ function makeChart(key, canvasId, config) {
 }
 
 /* ---------- renders ---------- */
+
+const RANGE_NAMES = {
+    all: 'All time',
+    mtd: 'This month',
+    lastMonth: 'Last month',
+    last3Months: 'Last 3 months',
+    custom: 'Custom range',
+};
+
+function renderRangeLabel(receipts) {
+    const el = document.getElementById('rangeLabel');
+    const { fromIso, toIso } = rangeBounds();
+    const dates = receipts.map(r => r.date).sort();
+    const start = fromIso || dates[0] || null;
+    const end = toIso || dates.at(-1) || null;
+    const name = RANGE_NAMES[state.range] || RANGE_NAMES.all;
+    if (!start && !end) {
+        el.textContent = `${name} · no receipts`;
+        return;
+    }
+    const fmt = d => DATE_FMT.format(new Date(d + 'T12:00:00'));
+    const span = start && end ? `${fmt(start)} – ${fmt(end)}` : fmt(start || end);
+    el.textContent = `${name} · metrics and charts cover ${span} (${receipts.length} receipts)`;
+}
 
 function renderKpis(receipts) {
     const total = receipts.reduce((s, r) => s + r.totalAmount, 0);
@@ -501,6 +528,7 @@ function renderProductSearch(receipts) {
 
 function renderAll() {
     const receipts = filteredReceipts();
+    renderRangeLabel(receipts);
     renderProductSearch(receipts);
     renderKpis(receipts);
     renderInsights(receipts);
