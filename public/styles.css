@@ -248,6 +248,12 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 20px 48px; }
 .receipt-detail .items-table th { font-size: 11px; }
 .receipt-detail-meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
 
+/* ---- product search results ---- */
+.product-total { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.product-results-scroll { max-height: 320px; overflow-y: auto; }
+#productResults h2 { font-weight: 600; }
+#productQuery { color: var(--series-1); }
+
 /* ---- error banner ---- */
 .error-banner {
     position: fixed;

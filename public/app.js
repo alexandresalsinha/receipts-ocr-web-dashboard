@@ -444,8 +444,62 @@ function toggleReceiptRow(row) {
     }
 }
 
+function renderProductSearch(receipts) {
+    const card = document.getElementById('productResults');
+    const q = state.search.trim().toLowerCase();
+    if (!q) {
+        card.hidden = true;
+        return;
+    }
+
+    // Item-level aggregation: every line item whose name matches the search,
+    // across the receipts in the current filter slice.
+    const groups = new Map(); // lowercased name -> { name, count, total }
+    for (const r of receipts) {
+        for (const it of r.items) {
+            const name = (it.name || '').trim();
+            if (!name || !name.toLowerCase().includes(q)) continue;
+            const key = name.toLowerCase();
+            const g = groups.get(key) || { name, count: 0, total: 0 };
+            g.count += 1;
+            g.total += Number(it.price) || 0;
+            groups.set(key, g);
+        }
+    }
+
+    card.hidden = false;
+    document.getElementById('productQuery').textContent = state.search.trim();
+    const body = document.getElementById('productResultsBody');
+
+    if (!groups.size) {
+        document.getElementById('productTotal').textContent = '';
+        body.innerHTML = '<p class="meta">No products match this search — results below are matching by merchant, category or tag instead.</p>';
+        return;
+    }
+
+    const rows = [...groups.values()].sort((a, b) => b.total - a.total);
+    const grandTotal = rows.reduce((s, g) => s + g.total, 0);
+    const grandCount = rows.reduce((s, g) => s + g.count, 0);
+    document.getElementById('productTotal').textContent =
+        `${grandCount}× · ${euros(grandTotal)}`;
+
+    body.innerHTML = `
+        <table class="data-table">
+            <thead><tr><th>Product</th><th class="num">Times bought</th><th class="num">Avg price</th><th class="num">Total</th></tr></thead>
+            <tbody>${rows.map(g => `
+                <tr>
+                    <td>${escapeHtml(g.name)}</td>
+                    <td class="num">${g.count}</td>
+                    <td class="num">${euros(g.total / g.count)}</td>
+                    <td class="num">${euros(g.total)}</td>
+                </tr>`).join('')}
+            </tbody>
+        </table>`;
+}
+
 function renderAll() {
     const receipts = filteredReceipts();
+    renderProductSearch(receipts);
     renderKpis(receipts);
     renderInsights(receipts);
     renderMonthlyChart(receipts);
