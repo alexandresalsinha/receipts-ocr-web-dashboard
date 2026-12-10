@@ -38,9 +38,10 @@
         <label class="select-wrap">Category
             <select id="categoryFilter"><option value="">All categories</option></select>
         </label>
-        <label class="select-wrap">Tag
-            <select id="tagFilter"><option value="">All tags</option></select>
-        </label>
+        <div class="select-wrap multi-select" id="tagFilterWrap">Tags
+            <button type="button" class="multi-select-btn" id="tagFilterBtn" aria-haspopup="true" aria-expanded="false">All tags</button>
+            <div class="multi-select-menu" id="tagFilterMenu" hidden></div>
+        </div>
         <input type="search" id="receiptSearch" class="search-input" placeholder="Search merchant, category, product…">
     </section>
 

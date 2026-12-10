@@ -6,7 +6,7 @@ const state = {
     from: '',
     to: '',
     category: '',
-    tag: '',
+    tags: [],
     search: '',
     showAll: false,
     meta: {},
@@ -62,7 +62,7 @@ function filteredReceipts() {
         (!fromIso || r.date >= fromIso) &&
         (!toIso || r.date <= toIso) &&
         (!state.category || r.category === state.category) &&
-        (!state.tag || r.tags.includes(state.tag)) &&
+        (!state.tags.length || state.tags.some(t => r.tags.includes(t))) &&
         matchesSearch(r)
     );
 }
@@ -564,8 +564,8 @@ async function loadData() {
         const tags = [...new Set(state.all.flatMap(r => r.tags))].sort();
         document.getElementById('categoryFilter').innerHTML =
             '<option value="">All categories</option>' + cats.map(c => `<option${c === state.category ? ' selected' : ''}>${c}</option>`).join('');
-        document.getElementById('tagFilter').innerHTML =
-            '<option value="">All tags</option>' + tags.map(t => `<option${t === state.tag ? ' selected' : ''}>${t}</option>`).join('');
+        state.tags = state.tags.filter(t => tags.includes(t));
+        renderTagMenu(tags);
 
         const modified = body.fileModifiedTime ? new Date(body.fileModifiedTime).toLocaleString('pt-PT') : 'unknown';
         metaEl.textContent = `${state.all.length} receipts · receipts_backup.json updated ${modified}${body.stale ? ' · OFFLINE COPY (Drive unreachable)' : ''}`;
@@ -612,7 +612,64 @@ document.getElementById('clearDates').addEventListener('click', () => {
     onCustomDateChange();
 });
 document.getElementById('categoryFilter').addEventListener('change', e => { state.category = e.target.value; renderAll(); });
-document.getElementById('tagFilter').addEventListener('change', e => { state.tag = e.target.value; renderAll(); });
+
+/* ---- tag multi-select ---- */
+
+function renderTagMenu(tags) {
+    const menu = document.getElementById('tagFilterMenu');
+    menu.innerHTML = tags.length
+        ? '<button type="button" class="multi-select-clear" id="tagFilterClear">Clear selection</button>' +
+          tags.map(t => `
+            <label class="multi-select-item">
+                <input type="checkbox" value="${escapeHtml(t)}"${state.tags.includes(t) ? ' checked' : ''}>
+                <span>${escapeHtml(t)}</span>
+            </label>`).join('')
+        : '<p class="meta multi-select-empty">No tags found.</p>';
+    updateTagButton();
+}
+
+function updateTagButton() {
+    const btn = document.getElementById('tagFilterBtn');
+    const n = state.tags.length;
+    btn.textContent = n === 0 ? 'All tags' : n === 1 ? state.tags[0] : `${n} tags`;
+    btn.classList.toggle('has-selection', n > 0);
+}
+
+document.getElementById('tagFilterBtn').addEventListener('click', () => {
+    const menu = document.getElementById('tagFilterMenu');
+    menu.hidden = !menu.hidden;
+    document.getElementById('tagFilterBtn').setAttribute('aria-expanded', String(!menu.hidden));
+});
+
+document.getElementById('tagFilterMenu').addEventListener('change', e => {
+    if (e.target.type !== 'checkbox') return;
+    const t = e.target.value;
+    state.tags = e.target.checked ? [...state.tags, t] : state.tags.filter(x => x !== t);
+    updateTagButton();
+    renderAll();
+});
+
+document.getElementById('tagFilterMenu').addEventListener('click', e => {
+    if (!e.target.closest('#tagFilterClear')) return;
+    state.tags = [];
+    document.querySelectorAll('#tagFilterMenu input:checked').forEach(cb => { cb.checked = false; });
+    updateTagButton();
+    renderAll();
+});
+
+document.addEventListener('click', e => {
+    const menu = document.getElementById('tagFilterMenu');
+    if (menu.hidden || e.target.closest('#tagFilterWrap')) return;
+    menu.hidden = true;
+    document.getElementById('tagFilterBtn').setAttribute('aria-expanded', 'false');
+});
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const menu = document.getElementById('tagFilterMenu');
+    if (menu.hidden) return;
+    menu.hidden = true;
+    document.getElementById('tagFilterBtn').setAttribute('aria-expanded', 'false');
+});
 document.getElementById('refreshBtn').addEventListener('click', () => loadData());
 let searchDebounce = null;
 document.getElementById('receiptSearch').addEventListener('input', e => {
